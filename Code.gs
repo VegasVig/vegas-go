@@ -154,7 +154,7 @@ function agir(p, eu) {
     c = {id: uid(), cliente: txt(p.cliente), telefone: txt(p.telefone), tipo: p.tipo, endereco: txt(p.endereco), regiao: p.regiao,
       agenda: txt(p.agenda), recusas: '', criado: new Date().toISOString(), itens: itens.join(', '), ...q,
       ganho: ganhoDe(q), valor: Math.round(valor * 100) / 100};
-    ofertar(c, eu); add('chamados', c);
+    enviarPara(c, p.instalador, eu); add('chamados', c);
     return unidades.forEach(descricao => add('equipamentos', {id: 'VG-' + uid(), chamado: c.id, descricao}));
   }
   c = rows('chamados').find(x => x.id === p.id);
@@ -163,8 +163,8 @@ function agir(p, eu) {
   const passo = {aceitar: ['oferecido', 'aceito'], caminho: ['aceito', 'a caminho'],
     iniciar: ['a caminho', 'em atendimento'], concluir: ['em atendimento', 'aguardando validação']}[p.acao];
   if (passo) { exige(p.acao !== 'iniciar' || !rows('equipamentos').some(e => e.chamado === c.id && !e.recebido), 'Confira todos os equipamentos antes'); exige(meu && eu.aprovado && c.status === passo[0]); mudar(c, passo[1], eu); }
-  else if (p.acao === 'recusar') { exige(meu && c.status === 'oferecido'); c.recusas += eu.id + ','; ofertar(c, eu); }
-  else if (p.acao === 'redistribuir') { exige(admin && c.status === 'aguardando atribuição'); c.recusas = ''; ofertar(c, eu); }
+  else if (p.acao === 'recusar') { exige(meu && c.status === 'oferecido'); c.recusas += eu.id + ','; c.instalador = ''; mudar(c, 'aguardando atribuição', eu); }
+  else if (p.acao === 'redistribuir') { exige(admin && c.status === 'aguardando atribuição'); enviarPara(c, p.instalador, eu); }
   else if (p.acao === 'confirmar') {
     exige(admin && c.status === 'aguardando validação');
     if (c.tipo === 'Instalação') {
@@ -197,13 +197,11 @@ function agir(p, eu) {
 }
 
 function mudar(c, status, eu) { c.status = status; add('historico', {chamado: c.id, status, usuario: eu.nome, data: new Date().toISOString()}); }
-function ofertar(c, eu) {
-  const abertos = rows('chamados').filter(x => x.status !== 'concluído');
-  const carga = u => abertos.filter(x => x.instalador === u.id).length;
-  const apto = rows('usuarios').filter(u => u.perfil === 'instalador' && u.aprovado && u.disponivel && String(u.regiao).split(', ').includes(c.regiao) &&
-    !c.recusas.includes(u.id)).sort((a, b) => carga(a) - carga(b))[0];
-  c.instalador = apto ? apto.id : '';
-  mudar(c, apto ? 'oferecido' : 'aguardando atribuição', eu);
+function enviarPara(c, idInstalador, eu) {
+  const u = rows('usuarios').find(x => x.id === idInstalador && x.perfil === 'instalador' && x.aprovado);
+  exige(u, 'Escolha um instalador aprovado');
+  c.instalador = u.id;
+  mudar(c, 'oferecido', eu);
 }
 
 function listar(eu) {
@@ -217,5 +215,5 @@ function listar(eu) {
   });
   const indicacoes = rows('indicacoes').filter(i => admin || i.instalador === eu.id).map(i => ({...i, instaladorNome: nome(i.instalador)}));
   return {indicacoes, eu: {nome: eu.nome, perfil: eu.perfil, aprovado: eu.aprovado, disponivel: eu.disponivel}, chamados, kits: rows('kits'),
-    parceiros: admin ? us.filter(u => u.perfil === 'instalador').map(({id, nome, regiao, especialidades, aprovado}) => ({id, nome, regiao, especialidades, aprovado})) : []};
+    parceiros: admin ? us.filter(u => u.perfil === 'instalador').map(({id, nome, regiao, aprovado, disponivel}) => ({id, nome, regiao, aprovado, disponivel})) : []};
 }

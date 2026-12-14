@@ -1,4 +1,4 @@
-const API = 'https://script.google.com/macros/s/AKfycbwrFLkMuAnheBlbxor-0XMFmq5t1PYI48M9hyF3EuRFXiRsH7W030fS_jfGCvmkJD46/exec';
+// A URL do Apps Script fica no config.js
 const REGIOES = ['Barra do Piraí','Barra Mansa','Itatiaia','Pinheiral','Piraí','Porto Real','Quatis','Resende','Rio Claro','Rio das Flores','Valença','Volta Redonda'];
 let token = sessionStorage.getItem('token'), dados = null, ocupado = false;
 
@@ -31,10 +31,11 @@ function sair() { sessionStorage.removeItem('token'); token = dados = null; rend
 const login = () => enviar({acao: 'login', email: v('email'), senha: v('senha')});
 const cadastrar = () => enviar({acao: 'cadastrar', nome: v('nome'), email: v('nemail'), senha: v('nsenha'), 
  regiao: [...document.querySelectorAll('[name=cid]:checked')].map(e => e.value).join(', ')});
-const CAMPOS = ['cli', 'tel', 'end', 'reg', 'tipo', 'alarme', 'simples', 'externo', 'barreira', 'sistema', 'c200', 'c500', 'sensor', 'menos', 'agenda'];
+const CAMPOS = ['cli', 'tel', 'end', 'reg', 'tipo', 'alarme', 'simples', 'externo', 'barreira', 'sistema', 'c200', 'c500', 'sensor', 'menos', 'agenda', 'para'];
 const novo = () => {
   const f = Object.fromEntries(CAMPOS.map(k => [k, v(k)]));
-  enviar({...f, acao: 'novo', cliente: f.cli, telefone: f.tel, endereco: f.end, regiao: f.reg});
+  if (!f.para) { $('msg').textContent = 'Escolha o instalador.'; return; }
+  enviar({...f, instalador: f.para, acao: 'novo', cliente: f.cli, telefone: f.tel, endereco: f.end, regiao: f.reg});
 };
 const pontos = () => {
   const inst = v('tipo') === 'Instalação', n = id => inst ? Math.max(0, +v(id) || 0) : 0;
@@ -81,6 +82,9 @@ async function trocarSenha() {
   if (!$('msg').textContent) $('msg').textContent = 'Senha alterada.';
 }
 
+const escolha = id => `<select id="${id}"><option value="">Escolha o instalador</option>` + dados.parceiros.filter(u => u.aprovado).map(u =>
+  `<option value="${esc(u.id)}">${esc(u.nome)} (${esc(u.regiao)})${u.disponivel ? '' : ' - pausado'}</option>`).join('') + '</select>';
+
 function card(c) {
   const p = dados.eu.perfil, id = `'${c.id}'`;
   let a = '';
@@ -99,7 +103,7 @@ function card(c) {
     }
     if (c.status === 'concluído' && !c.nota) a += `<select id="nt${c.id}">${opts([5, 4, 3, 2, 1])}</select><input id="cm${c.id}" placeholder="Comentário do cliente">` +
       btn('Registrar avaliação', `agir('avaliar',${id},{nota:v('nt${c.id}'),comentario:v('cm${c.id}')})`);
-    if (c.status === 'aguardando atribuição') a += btn('Buscar instalador', `agir('redistribuir',${id})`, 1);
+    if (c.status === 'aguardando atribuição') a += escolha('p' + c.id) + btn('Enviar para o instalador', `agir('redistribuir',${id},{instalador:v('p${c.id}')})`, 1);
     if (c.status !== 'concluído') a += `<input id="ag${c.id}" type="datetime-local" value="${esc(c.agenda)}">` + btn('Alterar data', `agir('agendar',${id},{agenda:v('ag${c.id}')})`) +
       `<input id="eq${c.id}" placeholder="Equipamento adicional (ex.: DVR)">` + btn('Adicionar equipamento', `agir('equipamento',${id},{descricao:v('eq${c.id}')})`);
     if (c.comissao && !c.pago) a += btn('Marcar como pago', `agir('pagar',${id})`);
@@ -158,7 +162,7 @@ function render() {
       Câmeras a menos no kit (-R$ 20 cada)<input id="menos" type="number" min="0" value="0" oninput="previa()">
       Sensores do alarme<select id="sensor" onchange="previa()"><option value="cabeado">Cabeados (R$ 50 cada)</option><option value="semfio">Sem fio (R$ 30 cada)</option></select>
       Data e hora da instalação<input id="agenda" type="datetime-local">
-      <p id="previa">Escolha o material</p>${btn('Abrir chamado', 'novo()', 1)}</div>
+      <p id="previa">Escolha o material</p><p><b>Enviar para</b></p>${escolha('para')}${btn('Abrir chamado', 'novo()', 1)}</div>
       <h2>Parceiros</h2>` + parceiros.map(u => `<div class="card">${esc(u.nome)} (${esc(u.regiao)})<br>${btn(u.aprovado ? 'Suspender' : 'Aprovar', `agir('aprovar','${u.id}')`)}</div>`).join('') +
       `<h2>Trocar minha senha</h2><div class="card"><input id="atual" type="password" placeholder="Senha atual"><input id="nova" type="password" placeholder="Nova senha (8 ou mais)"><input id="nova2" type="password" placeholder="Repita a nova senha">${btn('Alterar senha', 'trocarSenha()')}</div>`;
   }

@@ -3,6 +3,6 @@ INSTALAÇÃO
 2. Extensões > Apps Script. Apague o conteúdo e cole o Code.gs.
 3. Execute a função setup, autorize e copie a senha do admin no registro de execução.
 4. Implantar > Nova implantação > App da Web. Executar como: você. Acesso: qualquer pessoa.
-5. Copie a URL terminada em /exec e cole na constante API, no início do script.js.
+5. Copie a URL terminada em /exec e cole no arquivo config.js.
 6. Publique index.html, style.css, script.js, logo.png e fundo.jpg em uma hospedagem (GitHub Pages, Netlify etc.).
 Ao alterar o Code.gs: Implantar > Gerenciar implantações > editar > Nova versão.
