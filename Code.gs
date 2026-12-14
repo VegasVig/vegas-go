@@ -7,8 +7,8 @@ const ganhoDe = q => Object.keys(PONTO).reduce((t, k) => t + num(q[k]) * PONTO[k
 const REGIOES = ['Barra do Piraí','Barra Mansa','Itatiaia','Pinheiral','Piraí','Porto Real','Quatis','Resende','Rio Claro','Rio das Flores','Valença','Volta Redonda'];
 const TAB = {
   usuarios: 'id,nome,email,hash,salt,perfil,especialidades,regiao,aprovado,disponivel',
-  chamados: 'id,cliente,instalador,tipo,especialidade,kit,modalidade,endereco,regiao,status,recusas,criado,base,comissao,pago,nota,comentario,telefone,itens,cameras,cabeados,semfio,ganho,valor',
-  equipamentos: 'id,chamado,descricao,instalador,data',
+  chamados: 'id,cliente,instalador,tipo,especialidade,kit,modalidade,endereco,regiao,status,recusas,criado,base,comissao,pago,nota,comentario,telefone,itens,cameras,cabeados,semfio,ganho,valor,agenda',
+  equipamentos: 'id,chamado,descricao,instalador,data,recebido',
   kits: 'id,nome,venda,locacao',
   indicacoes: 'id,instalador,cliente,telefone,endereco,mensalidade,percentual,status,pagos,data,servico',
   historico: 'chamado,status,usuario,data'
@@ -125,34 +125,44 @@ function agir(p, eu) {
   if (p.acao === 'novo') {
     exige(admin && REGIOES.includes(p.regiao));
     exige(['Instalação', 'Manutenção'].includes(p.tipo));
-    const itens = [];
+    const itens = [], unidades = [], q = {cameras: 0, cabeados: 0, semfio: 0};
     let valor = 0;
-    const item = (nome, qtd, preco) => { if (qtd) { itens.push(qtd + 'x ' + nome); valor += qtd * preco; } };
     if (p.tipo === 'Instalação') {
+      const un = (nome, n) => { for (let i = 0; i < n; i++) unidades.push(nome); };
+      let sensores = 0;
       if (p.alarme === 'sim') {
-        item('alarme com 3 sensores', 1, 189.9);
-        item('sensor simples extra', num(p.simples), 10);
-        item('sensor externo extra', num(p.externo), 15);
-        item('barreira', num(p.barreira), 29);
+        const extra = {simples: num(p.simples), externo: num(p.externo), barreira: num(p.barreira)};
+        sensores = 3 + extra.simples + extra.externo + extra.barreira;
+        itens.push('alarme com 3 sensores', extra.simples + ' simples extras', extra.externo + ' externos', extra.barreira + ' barreiras');
+        valor += 189.9 + extra.simples * 10 + extra.externo * 15 + extra.barreira * 29;
+        un('Central de alarme', 1); un('Sensor simples', 3 + extra.simples); un('Sensor externo', extra.externo); un('Barreira', extra.barreira);
       }
-      const sis = {4: 189.9, 8: 289.9, 16: 389.9}[p.sistema];
-      if (sis) item('sistema de ' + p.sistema + ' câmeras', 1, sis);
-      item('Tapo C200 interna', num(p.c200), 39.9);
-      item('Tapo C500 externa', num(p.c500), 39.9);
-      exige(itens.length && ganhoDe(p) > 0, 'Informe os itens e os pontos a instalar');
+      const kit = Number(p.sistema), sis = {4: 189.9, 8: 289.9, 16: 389.9}[kit];
+      if (sis) {
+        const menos = num(p.menos);
+        exige(menos < kit, 'Câmeras a menos deve ser menor que o kit');
+        itens.push('sistema de ' + kit + ' câmeras' + (menos ? ' (instalar ' + (kit - menos) + ')' : ''));
+        valor += sis - 20 * menos; q.cameras += kit - menos; un('Câmera do sistema', kit - menos);
+      }
+      [['c200', 'Tapo C200 interna'], ['c500', 'Tapo C500 externa']].forEach(([k, nome]) => {
+        const n = num(p[k]);
+        if (n) { itens.push(n + 'x ' + nome); valor += n * 39.9; q.cameras += n; un(nome, n); }
+      });
+      q[p.sensor === 'semfio' ? 'semfio' : 'cabeados'] = sensores;
+      exige(unidades.length, 'Escolha o material');
     }
-    const inst = p.tipo === 'Instalação';
     c = {id: uid(), cliente: txt(p.cliente), telefone: txt(p.telefone), tipo: p.tipo, endereco: txt(p.endereco), regiao: p.regiao,
-      recusas: '', criado: new Date().toISOString(), itens: itens.join(', '), cameras: inst ? num(p.cameras) : 0,
-      cabeados: inst ? num(p.cabeados) : 0, semfio: inst ? num(p.semfio) : 0, ganho: inst ? ganhoDe(p) : 0, valor: Math.round(valor * 100) / 100};
-    ofertar(c, eu); return add('chamados', c);
+      agenda: txt(p.agenda), recusas: '', criado: new Date().toISOString(), itens: itens.join(', '), ...q,
+      ganho: ganhoDe(q), valor: Math.round(valor * 100) / 100};
+    ofertar(c, eu); add('chamados', c);
+    return unidades.forEach(descricao => add('equipamentos', {id: 'VG-' + uid(), chamado: c.id, descricao}));
   }
   c = rows('chamados').find(x => x.id === p.id);
   exige(c, 'Chamado não encontrado');
   const meu = c.instalador === eu.id;
   const passo = {aceitar: ['oferecido', 'aceito'], caminho: ['aceito', 'a caminho'],
     iniciar: ['a caminho', 'em atendimento'], concluir: ['em atendimento', 'aguardando validação']}[p.acao];
-  if (passo) { exige(meu && eu.aprovado && c.status === passo[0]); mudar(c, passo[1], eu); }
+  if (passo) { exige(p.acao !== 'iniciar' || !rows('equipamentos').some(e => e.chamado === c.id && !e.recebido), 'Confira todos os equipamentos antes'); exige(meu && eu.aprovado && c.status === passo[0]); mudar(c, passo[1], eu); }
   else if (p.acao === 'recusar') { exige(meu && c.status === 'oferecido'); c.recusas += eu.id + ','; ofertar(c, eu); }
   else if (p.acao === 'redistribuir') { exige(admin && c.status === 'aguardando atribuição'); c.recusas = ''; ofertar(c, eu); }
   else if (p.acao === 'confirmar') {
@@ -164,9 +174,18 @@ function agir(p, eu) {
     mudar(c, 'concluído', eu);
   }
   else if (p.acao === 'equipamento') {
-    exige(meu && c.status === 'em atendimento');
-    return add('equipamentos', {id: 'VG-' + uid(), chamado: c.id, descricao: txt(p.descricao), instalador: eu.id, data: new Date().toISOString()});
+    exige(admin && c.status !== 'concluído');
+    return add('equipamentos', {id: 'VG-' + uid(), chamado: c.id, descricao: txt(p.descricao)});
   }
+  else if (p.acao === 'receber') {
+    exige(meu && ['aceito', 'a caminho'].includes(c.status));
+    const e = rows('equipamentos').find(x => x.chamado === c.id && x.id === String(p.codigo).trim());
+    exige(e, 'Este QR Code não é deste chamado');
+    exige(!e.recebido, 'Equipamento já conferido');
+    e.recebido = new Date().toISOString(); e.instalador = eu.id;
+    return upd('equipamentos', e);
+  }
+  else if (p.acao === 'agendar') { exige(admin && c.status !== 'concluído'); c.agenda = txt(p.agenda); }
   else if (p.acao === 'avaliar') {
     const nota = Number(p.nota);
     exige(admin && c.status === 'concluído' && !c.nota && [1, 2, 3, 4, 5].includes(nota));
@@ -194,7 +213,7 @@ function listar(eu) {
     const o = {...c, clienteNome: c.cliente, instaladorNome: nome(c.instalador), equipamentos: eq.filter(e => e.chamado === c.id),
       prazo: c.tipo === 'Manutenção' ? new Date(new Date(c.criado).getTime() + SLA_HORAS * 36e5).toISOString() : ''};
     if (eu.perfil === 'instalador' && c.status === 'oferecido') { o.endereco = ''; o.clienteNome = ''; o.cliente = o.telefone = ''; }
-    if (!admin) delete o.valor; delete o.recusas; return o;
+    if (!admin) { delete o.valor; o.equipamentos = o.equipamentos.map(e => ({descricao: e.descricao, recebido: e.recebido})); } delete o.recusas; return o;
   });
   const indicacoes = rows('indicacoes').filter(i => admin || i.instalador === eu.id).map(i => ({...i, instaladorNome: nome(i.instalador)}));
   return {indicacoes, eu: {nome: eu.nome, perfil: eu.perfil, aprovado: eu.aprovado, disponivel: eu.disponivel}, chamados, kits: rows('kits'),
