@@ -1,4 +1,4 @@
-const API = 'https://script.google.com/macros/s/AKfycbxNBRKZUNNyJQMlGV3VqRYFKRyhTHo5JAGKmjfNAQ0QzOHMLcOi9cS1Fj2rdpxboY_J/exec';
+const API = 'https://script.google.com/macros/s/AKfycbwrFLkMuAnheBlbxor-0XMFmq5t1PYI48M9hyF3EuRFXiRsH7W030fS_jfGCvmkJD46/exec';
 const REGIOES = ['Centro', 'Zona Sul', 'Outra região'];
 let token = sessionStorage.getItem('token'), dados = null, ocupado = false;
 
