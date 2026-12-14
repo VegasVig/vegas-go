@@ -1,4 +1,4 @@
-const API = 'COLE_AQUI_A_URL_DO_APP_DA_WEB';
+const API = 'https://script.google.com/macros/s/AKfycbxNBRKZUNNyJQMlGV3VqRYFKRyhTHo5JAGKmjfNAQ0QzOHMLcOi9cS1Fj2rdpxboY_J/exec';
 const REGIOES = ['Centro', 'Zona Sul', 'Outra região'];
 let token = sessionStorage.getItem('token'), dados = null, ocupado = false;
 
