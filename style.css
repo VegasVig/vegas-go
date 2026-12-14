@@ -28,3 +28,27 @@ small { display:block; color:var(--mu); }
 .late { color:#ff6b6b; font-weight:600; }
 #msg { text-align:center; min-height:1.4em; }
 .qr { background:#fff; padding:8px; width:max-content; margin-top:8px; }
+
+:root { --neon:#1e90ff; }
+.card, .c { border-color:#1d5fae; border-top-color:var(--neon); box-shadow:0 0 14px #1e90ff33; }
+button:hover, :focus-visible { border-color:var(--neon); outline-color:var(--neon); }
+button.azul, nav button[aria-current=true] { background:linear-gradient(#4db8ff,#0a62c9); border-color:#6cc4ff; color:#04101f; font-weight:700; }
+
+body.dentro { background:linear-gradient(#000c,#000e), url('fundo.jpg') left center/cover fixed #000; }
+body.login { background:#000; }
+body.login header { display:none; }
+body.login main { max-width:none; padding:0; }
+#msg { position:fixed; z-index:5; left:0; right:0; bottom:8px; margin:0; pointer-events:none; text-shadow:0 0 6px #000; }
+.palco { position:relative; margin:auto; width:min(100vw, calc(100vh * 1672 / 941)); aspect-ratio:1672/941; background:url('fundo.jpg') center/100% 100%; container-type:inline-size; }
+.painel { position:absolute; left:58.9%; top:28.2%; width:35.6%; height:64.3%; overflow:auto; background:#060b13; font-size:1.05cqw; scrollbar-width:thin; }
+.painel input, .painel select, .painel summary, .painel button { font-size:1em; padding:.5em .9em; margin:0 0 .45em; border-radius:8px; }
+.painel button { width:100%; }
+.painel h2 { font-size:1.15em; margin:.3em 0 .4em; border-top:1px solid var(--ln); padding-top:.4em; }
+.painel summary { border:1px solid var(--ln); cursor:pointer; }
+.painel label { display:inline-block; width:50%; }
+.painel label input { display:inline; width:auto; }
+@media (max-width:900px) {
+  .palco { width:100%; aspect-ratio:auto; background:none; container-type:normal; }
+  .palco::before { content:""; display:block; aspect-ratio:940/940; background:url('fundo.jpg') left top/178% auto; }
+  .painel { position:static; width:auto; height:auto; margin:0 12px 48px; padding:14px; font-size:16px; border:2px solid var(--neon); border-radius:18px; box-shadow:0 0 18px #1e90ff88; }
+}

@@ -1,8 +1,9 @@
 // Vegas GO - backend (Apps Script + Planilhas)
 const SLA_HORAS = 48, PCT = {locacao: 20, venda: 6};
+const REGIOES = ['Barra do Piraí','Barra Mansa','Itatiaia','Pinheiral','Piraí','Porto Real','Quatis','Resende','Rio Claro','Rio das Flores','Valença','Volta Redonda'];
 const TAB = {
   usuarios: 'id,nome,email,hash,salt,perfil,especialidades,regiao,aprovado,disponivel',
-  chamados: 'id,cliente,instalador,tipo,especialidade,kit,modalidade,endereco,regiao,status,recusas,criado,base,comissao,pago,nota,comentario',
+  chamados: 'id,cliente,instalador,tipo,especialidade,kit,modalidade,endereco,regiao,status,recusas,criado,base,comissao,pago,nota,comentario,telefone',
   equipamentos: 'id,chamado,descricao,instalador,data',
   kits: 'id,nome,venda,locacao',
   historico: 'chamado,status,usuario,data'
@@ -27,7 +28,8 @@ function setup() {
   const ss = SpreadsheetApp.getActive();
   Object.keys(TAB).forEach(n => {
     const s = ss.getSheetByName(n) || ss.insertSheet(n);
-    if (!s.getLastRow()) s.appendRow(TAB[n].split(','));
+    const h = TAB[n].split(',');
+    s.getRange(1, 1, 1, h.length).setValues([h]);
   });
   if (!rows('kits').length) ['Kit Essencial', 'Kit Comercial', 'Kit Condomínio'].forEach(nome => add('kits', {id: uid(), nome}));
   if (!rows('usuarios').some(u => u.perfil === 'admin')) {
@@ -57,11 +59,11 @@ function rotear(p) {
   if (p.acao === 'cadastrar') {
     const email = txt(p.email).toLowerCase(), senha = txt(p.senha), salt = uid();
     exige(senha.length >= 8, 'A senha precisa de 8 caracteres ou mais');
-    exige(['cliente', 'instalador'].includes(p.perfil));
+    const regioes = String(p.regiao).split(', ');
+    exige(regioes.every(r => REGIOES.includes(r)), 'Escolha ao menos uma cidade');
     exige(!rows('usuarios').some(u => u.email === email), 'E-mail já cadastrado');
-    const inst = p.perfil === 'instalador';
-    add('usuarios', {id: uid(), nome: txt(p.nome), email, salt, hash: hash(senha, salt), perfil: p.perfil,
-      especialidades: inst ? txt(p.especialidades) : '', regiao: inst ? txt(p.regiao) : '', aprovado: !inst, disponivel: inst});
+    add('usuarios', {id: uid(), nome: txt(p.nome), email, salt, hash: hash(senha, salt), perfil: 'instalador',
+      especialidades: txt(p.especialidades), regiao: regioes.join(', '), aprovado: false, disponivel: true});
     return true;
   }
   if (p.acao === 'login') {
@@ -94,23 +96,23 @@ function agir(p, eu) {
   }
   let c;
   if (p.acao === 'novo') {
-    exige(eu.perfil === 'cliente');
+    exige(admin && REGIOES.includes(p.regiao));
     exige(['Instalação', 'Manutenção'].includes(p.tipo) && ['venda', 'locacao'].includes(p.modalidade));
     exige(rows('kits').some(k => k.id === p.kit));
-    c = {id: uid(), cliente: eu.id, tipo: p.tipo, especialidade: p.tipo === 'Manutenção' ? 'Manutenção' : txt(p.especialidade),
+    c = {id: uid(), cliente: txt(p.cliente), telefone: txt(p.telefone), tipo: p.tipo, especialidade: p.tipo === 'Manutenção' ? 'Manutenção' : txt(p.especialidade),
       kit: p.kit, modalidade: p.modalidade, endereco: txt(p.endereco), regiao: txt(p.regiao), recusas: '', criado: new Date().toISOString()};
     ofertar(c, eu); return add('chamados', c);
   }
   c = rows('chamados').find(x => x.id === p.id);
   exige(c, 'Chamado não encontrado');
-  const meu = c.instalador === eu.id, dono = c.cliente === eu.id;
+  const meu = c.instalador === eu.id;
   const passo = {aceitar: ['oferecido', 'aceito'], caminho: ['aceito', 'a caminho'],
     iniciar: ['a caminho', 'em atendimento'], concluir: ['em atendimento', 'aguardando validação']}[p.acao];
   if (passo) { exige(meu && eu.aprovado && c.status === passo[0]); mudar(c, passo[1], eu); }
   else if (p.acao === 'recusar') { exige(meu && c.status === 'oferecido'); c.recusas += eu.id + ','; ofertar(c, eu); }
   else if (p.acao === 'redistribuir') { exige(admin && c.status === 'aguardando atribuição'); c.recusas = ''; ofertar(c, eu); }
   else if (p.acao === 'confirmar') {
-    exige((dono || admin) && c.status === 'aguardando validação');
+    exige(admin && c.status === 'aguardando validação');
     const k = rows('kits').find(x => x.id === c.kit);
     if (c.tipo === 'Instalação' && Number(k[c.modalidade]) > 0) calcular(c, Number(k[c.modalidade]));
     mudar(c, 'concluído', eu);
@@ -121,7 +123,7 @@ function agir(p, eu) {
   }
   else if (p.acao === 'avaliar') {
     const nota = Number(p.nota);
-    exige(dono && c.status === 'concluído' && !c.nota && [1, 2, 3, 4, 5].includes(nota));
+    exige(admin && c.status === 'concluído' && !c.nota && [1, 2, 3, 4, 5].includes(nota));
     c.nota = nota; c.comentario = String(p.comentario || '').slice(0, 300);
   }
   else if (p.acao === 'base') { exige(admin && c.status === 'concluído' && c.tipo === 'Instalação' && !c.pago && Number(p.base) > 0); calcular(c, Number(p.base)); }
@@ -135,7 +137,7 @@ function mudar(c, status, eu) { c.status = status; add('historico', {chamado: c.
 function ofertar(c, eu) {
   const abertos = rows('chamados').filter(x => x.status !== 'concluído');
   const carga = u => abertos.filter(x => x.instalador === u.id).length;
-  const apto = rows('usuarios').filter(u => u.perfil === 'instalador' && u.aprovado && u.disponivel && u.regiao === c.regiao &&
+  const apto = rows('usuarios').filter(u => u.perfil === 'instalador' && u.aprovado && u.disponivel && String(u.regiao).split(', ').includes(c.regiao) &&
     String(u.especialidades).includes(c.especialidade) && !c.recusas.includes(u.id)).sort((a, b) => carga(a) - carga(b))[0];
   c.instalador = apto ? apto.id : '';
   mudar(c, apto ? 'oferecido' : 'aguardando atribuição', eu);
@@ -144,11 +146,10 @@ function ofertar(c, eu) {
 function listar(eu) {
   const us = rows('usuarios'), nome = id => (us.find(u => u.id === id) || {}).nome || '';
   const admin = eu.perfil === 'admin', eq = rows('equipamentos');
-  const chamados = rows('chamados').filter(c => admin || c.cliente === eu.id || c.instalador === eu.id).reverse().map(c => {
-    const o = {...c, clienteNome: nome(c.cliente), instaladorNome: nome(c.instalador), equipamentos: eq.filter(e => e.chamado === c.id),
+  const chamados = rows('chamados').filter(c => admin || c.instalador === eu.id).reverse().map(c => {
+    const o = {...c, clienteNome: c.cliente, instaladorNome: nome(c.instalador), equipamentos: eq.filter(e => e.chamado === c.id),
       prazo: c.tipo === 'Manutenção' ? new Date(new Date(c.criado).getTime() + SLA_HORAS * 36e5).toISOString() : ''};
-    if (eu.perfil === 'instalador' && c.status === 'oferecido') { o.endereco = ''; o.clienteNome = ''; o.cliente = ''; }
-    if (eu.perfil === 'cliente') { delete o.base; delete o.comissao; delete o.pago; }
+    if (eu.perfil === 'instalador' && c.status === 'oferecido') { o.endereco = ''; o.clienteNome = ''; o.cliente = o.telefone = ''; }
     delete o.recusas; return o;
   });
   return {eu: {nome: eu.nome, perfil: eu.perfil, aprovado: eu.aprovado, disponivel: eu.disponivel}, chamados, kits: rows('kits'),
