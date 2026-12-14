@@ -1,4 +1,4 @@
-const API = 'COLE_AQUI_A_URL_DO_APP_DA_WEB';
+const API = 'https://script.google.com/macros/s/AKfycbwrFLkMuAnheBlbxor-0XMFmq5t1PYI48M9hyF3EuRFXiRsH7W030fS_jfGCvmkJD46/exec';
 const REGIOES = ['Barra do Piraí','Barra Mansa','Itatiaia','Pinheiral','Piraí','Porto Real','Quatis','Resende','Rio Claro','Rio das Flores','Valença','Volta Redonda'];
 let token = sessionStorage.getItem('token'), dados = null, ocupado = false;
 
