@@ -64,3 +64,25 @@ header a { color:#c5c9d0; }
 [data-tema=claro] .painel { background:#f4f6fa; color:var(--tx); }
 [data-tema=claro] #msg { text-shadow:0 0 6px #fff; }
 [data-tema=claro] body.login #msg { color:#fff; text-shadow:0 0 6px #000; }
+
+/* Área interna */
+body.dentro header { display:block; padding:0 0 6px; background:#000; text-align:center; box-shadow:0 6px 24px #0a62c955; }
+body.dentro header img, body.dentro header h1 { display:none; }
+body.dentro header::before { content:""; display:block; max-width:900px; margin:auto; aspect-ratio:1368/395; background:url('cabecalho.jpg') center/cover; }
+body.dentro header a { font-size:.9em; letter-spacing:.08em; }
+body.dentro main { max-width:860px; padding-top:8px; }
+body.dentro #app > h2 { display:flex; align-items:center; gap:10px; text-transform:uppercase; font-size:1rem; letter-spacing:.1em; margin:30px 0 12px; }
+body.dentro #app > h2::before { content:""; width:5px; height:1.2em; border-radius:3px; background:linear-gradient(#4db8ff,#0a62c9); }
+body.dentro #app > h2::after { content:""; flex:1; height:1px; background:linear-gradient(90deg,var(--ln),transparent); }
+body.dentro #app > h2:first-child { text-transform:none; font-size:1.4rem; margin-top:8px; }
+body.dentro #app > button { border-radius:999px; padding:7px 18px; font-size:.9rem; }
+body.dentro .card { border-radius:14px; border:1px solid var(--ln); border-left:4px solid var(--neon); padding:18px; box-shadow:0 8px 22px #0006; line-height:1.7; }
+body.dentro .card > b:first-child { font:700 1.15rem 'Chakra Petch',system-ui,sans-serif; }
+body.dentro .card > b:first-child + div { display:inline-block; margin:2px 0 8px 10px; padding:1px 12px; border-radius:999px; background:#1e90ff22; border:1px solid #1e90ff88; font-size:.82rem; }
+body.dentro input, body.dentro select { border-radius:10px; margin-top:3px; }
+body.dentro button { border-radius:10px; transition:filter .15s, box-shadow .15s; }
+body.dentro button:hover { filter:brightness(1.1); }
+body.dentro button.p { background:linear-gradient(#4db8ff,#0a62c9); border-color:#6cc4ff; color:#04101f; }
+body.dentro details summary { cursor:pointer; color:var(--neon); font-weight:600; }
+body.dentro #previa { padding:10px 14px; border:1px dashed var(--neon); border-radius:10px; font-weight:600; }
+[data-tema=claro] body.dentro .card { box-shadow:0 6px 18px #0b3a6e1f; }
