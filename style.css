@@ -86,3 +86,10 @@ body.dentro button.p { background:linear-gradient(#4db8ff,#0a62c9); border-color
 body.dentro details summary { cursor:pointer; color:var(--neon); font-weight:600; }
 body.dentro #previa { padding:10px 14px; border:1px dashed var(--neon); border-radius:10px; font-weight:600; }
 [data-tema=claro] body.dentro .card { box-shadow:0 6px 18px #0b3a6e1f; }
+
+/* Cabeçalho transparente: o fundo da página aparece atrás da imagem */
+body.dentro header { background:transparent; box-shadow:none; border:0; border-image:none; }
+body.dentro header::before { filter:drop-shadow(0 4px 20px #1e90ff77); }
+body.dentro header a { color:var(--mu); }
+body.dentro { background:radial-gradient(ellipse at 50% -10%,#0c3b78 0%,#070d18 55%,#03060b 100%) fixed; }
+[data-tema=claro] body.dentro { background:radial-gradient(ellipse at 50% -10%,#cfe3ff 0%,#eef1f5 60%) fixed; }
