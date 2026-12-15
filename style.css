@@ -68,7 +68,7 @@ header a { color:#c5c9d0; }
 /* Área interna */
 body.dentro header { display:block; padding:0 0 6px; background:#000; text-align:center; box-shadow:0 6px 24px #0a62c955; }
 body.dentro header img, body.dentro header h1 { display:none; }
-body.dentro header::before { content:""; display:block; max-width:900px; margin:auto; aspect-ratio:1368/395; background:url('cabecalho.jpg') center/cover; }
+body.dentro header::before { content:""; display:block; max-width:900px; margin:auto; aspect-ratio:1368/395; background:url('cabecalho.png') center/cover; }
 body.dentro header a { font-size:.9em; letter-spacing:.08em; }
 body.dentro main { max-width:860px; padding-top:8px; }
 body.dentro #app > h2 { display:flex; align-items:center; gap:10px; text-transform:uppercase; font-size:1rem; letter-spacing:.1em; margin:30px 0 12px; }
